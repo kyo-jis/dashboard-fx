@@ -9,7 +9,9 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import feedparser
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+
+JST = timezone(timedelta(hours=9))
 
 st.set_page_config(
     page_title="FX Dashboard",
@@ -182,13 +184,19 @@ def fetch_all_news() -> list[dict]:
         try:
             parsed = feedparser.parse(feed["url"])
             for entry in parsed.entries[:12]:
+                pp = entry.get("published_parsed")
+                if pp:
+                    dt_jst = datetime(*pp[:6], tzinfo=timezone.utc).astimezone(JST)
+                    published_jst = dt_jst.strftime("%m/%d %H:%M")
+                else:
+                    published_jst = entry.get("published", "")
                 items.append({
-                    "title":     entry.get("title", ""),
-                    "summary":   entry.get("summary", "")[:350],
-                    "link":      entry.get("link", ""),
-                    "published": entry.get("published", ""),
-                    "source":    feed["name"],
-                    "tag":       feed["tag"],
+                    "title":         entry.get("title", ""),
+                    "summary":       entry.get("summary", "")[:350],
+                    "link":          entry.get("link", ""),
+                    "published":     published_jst,
+                    "source":        feed["name"],
+                    "tag":           feed["tag"],
                 })
         except Exception:
             pass
